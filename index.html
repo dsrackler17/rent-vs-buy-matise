@@ -749,6 +749,22 @@ function bind(){
   animateChart(buildModel(lastR));   // first-load reveal
   writeURL();
 })();
+
+/* ===========================================================================
+   9. AUTO-RESIZE: broadcast our height so an embedding <iframe> can fit us
+   exactly (covers the Advanced section expanding, the font swap, and rotation).
+   Harmless when not embedded (posts to itself). The host snippet listens for it.
+   =========================================================================== */
+(function(){
+  function postHeight(){
+    var h = Math.ceil(document.documentElement.scrollHeight);
+    try{ parent.postMessage({ rvbHeight: h }, '*'); }catch(e){}
+  }
+  window.addEventListener('load', postHeight);
+  window.addEventListener('resize', postHeight);
+  if(window.ResizeObserver) new ResizeObserver(postHeight).observe(document.body);
+  postHeight();
+})();
 </script>
 </body>
 </html>
