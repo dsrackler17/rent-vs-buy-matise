@@ -248,8 +248,8 @@
       </div>
 
       <div class="field">
-        <div class="label-row"><label for="f-stay">How long you'll stay</label><span class="sliderval" id="v-stay">7 years</span></div>
-        <input type="range" id="f-stay" min="1" max="30" step="1" value="7" aria-label="Years you plan to stay" aria-valuetext="7 years">
+        <div class="label-row"><label for="f-stay">How long you'll stay</label><span class="sliderval" id="v-stay">8 years</span></div>
+        <input type="range" id="f-stay" min="1" max="30" step="1" value="8" aria-label="Years you plan to stay" aria-valuetext="8 years">
       </div>
 
       <details class="adv">
@@ -334,11 +334,11 @@
 var FIELDS = [
   {k:'price',            p:'price', def:350000, min:10000,  max:20000000, type:'money'},
   {k:'dpPct',            p:'dp',    def:5,      min:0,      max:100,      type:'num'},  // slider caps at 50; 100 reachable via URL (all-cash)
-  {k:'ratePct',          p:'rate',  def:7.0,    min:0,      max:25,       type:'num'},
-  {k:'monthlyRent',      p:'rent',  def:2000,   min:0,      max:100000,   type:'money'},
-  {k:'yearsToStay',      p:'stay',  def:7,      min:1,      max:30,       type:'int'},
+  {k:'ratePct',          p:'rate',  def:6.5,    min:0,      max:25,       type:'num'},
+  {k:'monthlyRent',      p:'rent',  def:2100,   min:0,      max:100000,   type:'money'},
+  {k:'yearsToStay',      p:'stay',  def:8,      min:1,      max:30,       type:'int'},
   {k:'termYears',        p:'term',  def:30,     min:15,     max:30,       type:'term'},
-  {k:'taxPct',           p:'tax',   def:2.0,    min:0,      max:10,       type:'num'},
+  {k:'taxPct',           p:'tax',   def:1.5,    min:0,      max:10,       type:'num'},
   {k:'insuranceAnnual',  p:'ins',   def:2400,   min:0,      max:100000,   type:'money'},
   {k:'maintPct',         p:'maint', def:1.0,    min:0,      max:10,       type:'num'},
   {k:'hoaMonthly',       p:'hoa',   def:0,      min:0,      max:10000,    type:'money'},
@@ -346,7 +346,7 @@ var FIELDS = [
   {k:'appreciation',     p:'appr',  def:3.0,    min:0,      max:20,       type:'num'},
   {k:'closePct',         p:'close', def:3.0,    min:0,      max:15,       type:'num'},
   {k:'sellPct',          p:'sell',  def:6.0,    min:0,      max:15,       type:'num'},
-  {k:'investmentReturn', p:'inv',   def:7.0,    min:0,      max:25,       type:'num'}
+  {k:'investmentReturn', p:'inv',   def:5.0,    min:0,      max:25,       type:'num'}
 ];
 var TERMS = [15,20,30];
 var state = {}; FIELDS.forEach(function(f){ state[f.k]=f.def; });
