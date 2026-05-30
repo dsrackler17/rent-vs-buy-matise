@@ -1,0 +1,750 @@
+<!--
+  Rent vs. Buy Calculator
+  Built for Matise Mortgage Team (matisemortgage.com) — Bastrop Home Loans page
+  Author: Davis Rackler
+  License: MIT
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Rent vs. Buy — Bastrop, Texas</title>
+
+<!-- Site font (Poppins) loaded non-render-blocking: the system stack paints
+     instantly, then Poppins swaps in. Matches matisemortgage.com's body font.
+     (His headings use Adobe Fonts "acumin-pro", which can't be served from a
+     standalone embed without his Typekit kit — Poppins keeps it cohesive.) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"></noscript>
+
+<style>
+  /* ---------------------------------------------------------------------------
+     Design tokens. Brand orange (#eb7b13) is the client's confirmed widget color
+     and is used surgically: the verdict figure, KPI numbers, the buy line, the
+     slider fills, and the primary CTA. Everything else stays calm and neutral.
+  --------------------------------------------------------------------------- */
+  :root{
+    --brand:#eb7b13;
+    --brand-ink:#b85f0a;     /* darker orange for small accents / hover */
+    --brand-press:#cf6c0e;
+    --text:#1a1a1a;
+    --muted:#555;
+    --faint:#737373;
+    --border:#e4e1dc;
+    --hair:#efece7;
+    --bg:#ffffff;
+    --panel:#f7f6f3;
+    --panel-2:#fbfaf8;
+    --rent:#888888;
+    --rent-ink:#6f6f6f;
+    --radius:14px;
+    --radius-sm:10px;
+    --shadow-sm:0 1px 2px rgba(24,20,14,.06);
+    --font:"Poppins",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{
+    margin:0;
+    font-family:var(--font);
+    color:var(--text);
+    background:var(--bg);
+    line-height:1.55;
+    font-size:16px;
+    font-weight:400;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  .wrap{max-width:1000px;margin:0 auto;padding:20px 16px 36px}
+
+  /* ---- header / eyebrow ---- */
+  .eyebrow{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 2px 14px}
+  .eyebrow .pin{width:8px;height:8px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 4px rgba(235,123,19,.15);flex:none}
+
+  /* ---- hero / verdict ---- */
+  .hero{
+    background:linear-gradient(180deg,#fffaf4 0%,#fdfcfa 100%);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:22px 22px 20px;
+    box-shadow:var(--shadow-sm);
+    position:relative;
+    overflow:hidden;
+  }
+  .hero::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--brand)}
+  .hero .kicker{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--brand-ink);font-weight:600;margin:0 0 7px}
+  .hero h1{
+    margin:0;
+    font-size:clamp(22px,5.9vw,30px);
+    line-height:1.25;
+    font-weight:600;
+    letter-spacing:-.01em;
+    color:var(--text);
+  }
+  .hero h1 .fig{color:var(--brand);font-weight:700;white-space:nowrap}
+  .hero h1 b{font-weight:700}
+  .hero .sub{margin:11px 0 0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+
+  /* ---- responsive grid ---- */
+  .grid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px}
+  @media(min-width:900px){ .grid{grid-template-columns:336px 1fr;align-items:start} }
+
+  /* ---- panels ---- */
+  .panel{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:18px 18px 16px;
+    box-shadow:var(--shadow-sm);
+  }
+  .panel-title{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 14px}
+  .panel-title h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0}
+  .reset{appearance:none;background:none;border:none;cursor:pointer;font:inherit;font-size:12.5px;color:var(--faint);padding:4px 2px;text-decoration:underline;text-underline-offset:2px;border-radius:6px}
+  .reset:hover{color:var(--brand-ink)}
+  .reset:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+  /* ---- fields ---- */
+  .field{margin:0 0 16px}
+  .field:last-child{margin-bottom:0}
+  .field label{display:block;font-size:13px;color:var(--muted);font-weight:500;margin:0 0 7px}
+  .label-row{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 9px;gap:10px}
+  .label-row label{margin:0}
+  .sliderval{font-size:14px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .hint{font-size:12px;color:var(--faint);margin:7px 0 0;font-variant-numeric:tabular-nums}
+
+  /* text inputs with $ / % affixes */
+  .affix{display:flex;align-items:center;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;transition:border-color .15s, box-shadow .15s;min-height:46px}
+  .affix:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(235,123,19,.16)}
+  .affix .pre,.affix .post{font-size:15px;color:var(--faint);user-select:none;font-weight:500}
+  .affix .pre{padding-left:13px;padding-right:2px}
+  .affix .post{padding-right:13px;padding-left:2px}
+  .affix input{flex:1;min-width:0;border:none;outline:none;background:transparent;font:inherit;font-size:16px;color:var(--text);padding:11px 8px;width:100%;font-variant-numeric:tabular-nums}
+
+  /* selects */
+  .selwrap{position:relative}
+  select{appearance:none;-webkit-appearance:none;width:100%;min-height:46px;border:1px solid var(--border);border-radius:var(--radius-sm);background:#fff;font:inherit;font-size:16px;color:var(--text);padding:11px 38px 11px 13px;cursor:pointer;transition:border-color .15s, box-shadow .15s}
+  select:focus-visible{border-color:var(--brand);box-shadow:0 0 0 3px rgba(235,123,19,.16);outline:none}
+  .selwrap::after{content:"";position:absolute;right:14px;top:50%;width:9px;height:9px;border-right:2px solid var(--faint);border-bottom:2px solid var(--faint);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+
+  /* range sliders */
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer;margin:0;--fill:0%}
+  input[type=range]:focus{outline:none}
+  input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(235,123,19,.28),0 1px 3px rgba(0,0,0,.25)}
+  input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px rgba(235,123,19,.28),0 1px 3px rgba(0,0,0,.25)}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--brand) 0 var(--fill),#e7e3dd var(--fill) 100%)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:none;margin-top:-9px;box-shadow:0 0 0 2px var(--brand) inset,0 1px 3px rgba(0,0,0,.22);transition:box-shadow .12s, transform .1s}
+  input[type=range]::-webkit-slider-thumb:active{transform:scale(1.08)}
+  input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:#e7e3dd}
+  input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:var(--brand)}
+  input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:none;box-shadow:0 0 0 2px var(--brand) inset,0 1px 3px rgba(0,0,0,.22)}
+
+  /* advanced */
+  details.adv{margin-top:16px;border-top:1px solid var(--hair);padding-top:4px}
+  details.adv summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted);padding:11px 2px;border-radius:8px;-webkit-tap-highlight-color:transparent}
+  details.adv summary::-webkit-details-marker{display:none}
+  details.adv summary:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  details.adv summary .chev{width:8px;height:8px;border-right:2px solid var(--faint);border-bottom:2px solid var(--faint);transform:rotate(-45deg);transition:transform .2s;margin-left:auto}
+  details.adv[open] summary .chev{transform:rotate(45deg)}
+  .adv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:8px 2px 4px}
+  .adv-grid .field{margin:0}
+  .adv-grid .field label{font-size:12px;margin-bottom:6px}
+  @media(max-width:359px){.adv-grid{grid-template-columns:1fr}}
+
+  /* ---- results column ---- */
+  .results{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .chart-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:14px 12px 8px;box-shadow:var(--shadow-sm)}
+  .chart-head{display:flex;align-items:center;justify-content:space-between;padding:2px 6px 8px}
+  .chart-head h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0}
+  .legend{display:flex;gap:14px;align-items:center}
+  .legend span{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:500}
+  .legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+  .legend .lb{background:var(--brand)}
+  .legend .lr{background:var(--rent)}
+  .chartbox{position:relative;width:100%;height:300px}
+  @media(min-width:600px){.chartbox{height:330px}}
+  svg.chart{display:block;width:100%;height:100%;overflow:visible}
+  svg.chart text{font-family:var(--font)}
+
+  /* ---- KPI cards ---- */
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media(max-width:380px){.kpis{grid-template-columns:1fr}}
+  .kpi{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;box-shadow:var(--shadow-sm)}
+  .kpi .num{font-size:clamp(21px,5.4vw,26px);font-weight:700;color:var(--brand);letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.05}
+  .kpi .num.muted{color:var(--text)}
+  .kpi .lab{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.3}
+
+  /* ---- CTAs ---- */
+  .cta{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+  @media(min-width:560px){.cta{flex-direction:row}}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:600;font-size:17px;text-decoration:none;cursor:pointer;min-height:54px;padding:14px 22px;border-radius:12px;border:1.5px solid transparent;transition:transform .08s, box-shadow .15s, background .15s;flex:1;text-align:center;-webkit-tap-highlight-color:transparent}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--brand);color:#fff;box-shadow:0 8px 22px -10px rgba(235,123,19,.7)}
+  .btn-primary:hover{background:var(--brand-press)}
+  .btn-secondary{background:#fff;color:var(--text);border-color:var(--border)}
+  .btn-secondary:hover{border-color:#cfc9c0;background:#fcfbf9}
+  .btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(235,123,19,.35)}
+
+  /* ---- compliance footer ---- */
+  .compliance{margin-top:20px;padding-top:14px;border-top:1px solid var(--hair);font-size:11.5px;line-height:1.5;color:var(--faint)}
+  .compliance b{font-weight:500;color:var(--muted)}
+
+  @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow"><span class="pin"></span> Bastrop, Texas · Rent vs. Buy</div>
+
+  <!-- VERDICT: largest text on screen; computed instantly from Texas-tuned
+       defaults so a first-time visitor sees a real answer before touching anything. -->
+  <section class="hero">
+    <p class="kicker">The bottom line</p>
+    <h1 id="hero" aria-live="polite">Crunching your numbers…</h1>
+    <p class="sub" id="hero-sub"></p>
+  </section>
+
+  <div class="grid">
+
+    <!-- ============================ INPUTS ============================ -->
+    <form class="panel" id="inputs" autocomplete="off" novalidate>
+      <div class="panel-title">
+        <h2>Your numbers</h2>
+        <button type="button" class="reset" id="reset">Reset to defaults</button>
+      </div>
+
+      <div class="field">
+        <label for="f-price">Home price</label>
+        <div class="affix money"><span class="pre">$</span>
+          <input id="f-price" inputmode="numeric" autocomplete="off" aria-label="Home price in dollars"></div>
+      </div>
+
+      <div class="field">
+        <div class="label-row"><label for="f-dp">Down payment</label><span class="sliderval" id="v-dp">5%</span></div>
+        <input type="range" id="f-dp" min="0" max="50" step="1" value="5" aria-label="Down payment percent" aria-valuetext="5 percent">
+        <p class="hint" id="h-dp">$17,500 down</p>
+      </div>
+
+      <div class="field">
+        <label for="f-rate">Mortgage rate</label>
+        <div class="affix pct"><input id="f-rate" inputmode="decimal" autocomplete="off" aria-label="Mortgage interest rate percent"><span class="post">%</span></div>
+        <p class="hint">Your own assumption — not a rate quote.</p>
+      </div>
+
+      <div class="field">
+        <label for="f-rent">Current monthly rent</label>
+        <div class="affix money"><span class="pre">$</span>
+          <input id="f-rent" inputmode="numeric" autocomplete="off" aria-label="Current monthly rent in dollars"></div>
+      </div>
+
+      <div class="field">
+        <div class="label-row"><label for="f-stay">How long you'll stay</label><span class="sliderval" id="v-stay">7 years</span></div>
+        <input type="range" id="f-stay" min="1" max="30" step="1" value="7" aria-label="Years you plan to stay" aria-valuetext="7 years">
+      </div>
+
+      <details class="adv">
+        <summary>Advanced assumptions <span class="chev"></span></summary>
+        <div class="adv-grid">
+          <div class="field">
+            <label for="f-term">Loan term</label>
+            <div class="selwrap"><select id="f-term" aria-label="Loan term in years">
+              <option value="15">15 years</option><option value="20">20 years</option><option value="30" selected>30 years</option>
+            </select></div>
+          </div>
+          <div class="field"><label for="f-tax">Property tax</label>
+            <div class="affix pct"><input id="f-tax" inputmode="decimal" aria-label="Property tax percent per year"><span class="post">%</span></div></div>
+          <div class="field"><label for="f-ins">Insurance / yr</label>
+            <div class="affix money"><span class="pre">$</span><input id="f-ins" inputmode="numeric" aria-label="Home insurance per year in dollars"></div></div>
+          <div class="field"><label for="f-maint">Maintenance</label>
+            <div class="affix pct"><input id="f-maint" inputmode="decimal" aria-label="Maintenance percent of home value per year"><span class="post">%</span></div></div>
+          <div class="field"><label for="f-hoa">HOA / mo</label>
+            <div class="affix money"><span class="pre">$</span><input id="f-hoa" inputmode="numeric" aria-label="HOA dues per month in dollars"></div></div>
+          <div class="field"><label for="f-rinf">Rent growth / yr</label>
+            <div class="affix pct"><input id="f-rinf" inputmode="decimal" aria-label="Annual rent inflation percent"><span class="post">%</span></div></div>
+          <div class="field"><label for="f-appr">Home appreciation</label>
+            <div class="affix pct"><input id="f-appr" inputmode="decimal" aria-label="Annual home appreciation percent"><span class="post">%</span></div></div>
+          <div class="field"><label for="f-close">Closing costs</label>
+            <div class="affix pct"><input id="f-close" inputmode="decimal" aria-label="Closing costs percent of price"><span class="post">%</span></div></div>
+          <div class="field"><label for="f-sell">Selling costs</label>
+            <div class="affix pct"><input id="f-sell" inputmode="decimal" aria-label="Selling costs percent of sale price"><span class="post">%</span></div></div>
+          <div class="field"><label for="f-inv">Investment return</label>
+            <div class="affix pct"><input id="f-inv" inputmode="decimal" aria-label="Annual investment return percent"><span class="post">%</span></div></div>
+        </div>
+      </details>
+    </form>
+
+    <!-- ============================ RESULTS ============================ -->
+    <div class="results">
+      <div class="chart-card">
+        <div class="chart-head">
+          <h2>Cumulative cost over time</h2>
+          <div class="legend" aria-hidden="true"><span><i class="lb"></i>Buy</span><span><i class="lr"></i>Rent</span></div>
+        </div>
+        <div class="chartbox"><svg class="chart" id="chart" role="img" aria-label="Loading chart"></svg></div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi" id="kpi-be-card" aria-label="Years to break even">
+          <div class="num muted" id="kpi-be">—</div><div class="lab">years to break even</div></div>
+        <div class="kpi" id="kpi-buy-card" aria-label="Total cost to buy">
+          <div class="num" id="kpi-buy">—</div><div class="lab">total cost to buy</div></div>
+        <div class="kpi" id="kpi-rent-card" aria-label="Total cost to rent">
+          <div class="num" id="kpi-rent">—</div><div class="lab">total cost to rent</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================ CTAs ============================ -->
+  <div class="cta">
+    <!-- Primary CTA -> Corbin's Free Consultation page on his own site. The MyLoan
+         portal links hit a login wall, so this branded, low-friction page is the
+         destination. UTMs are kept so calculator-sourced visits show up in his
+         Squarespace Analytics (Marketing > campaign source). -->
+    <a class="btn btn-primary"
+       href="https://matisemortgage.com/free-consultation?utm_source=matisemortgage&utm_medium=calculator&utm_campaign=rent-vs-buy&utm_content=bastrop"
+       target="_blank" rel="noopener">Get a Free Consultation with&nbsp;Corbin&nbsp;→</a>
+    <a class="btn btn-secondary" href="tel:+15124879286">Call or Text 512-487-9286</a>
+  </div>
+
+  <!-- ============================ COMPLIANCE ============================ -->
+  <p class="compliance">
+    Estimates only based on assumptions you provide. Actual costs depend on credit, loan program,
+    taxes, insurance, and market conditions. Not a commitment to lend.
+    <b>Corbin Matise, NMLS #2149887</b> · The Mortgage Link, Inc., NMLS #113054 · Equal Housing Lender.
+  </p>
+</div>
+
+<script>
+"use strict";
+/* ===========================================================================
+   1. STATE + FIELD CONFIG
+   `state` is the single source of truth for all 15 inputs. UI controls reflect
+   it; the URL hydrates it; render() reads from it.
+   =========================================================================== */
+var FIELDS = [
+  {k:'price',            p:'price', def:350000, min:10000,  max:20000000, type:'money'},
+  {k:'dpPct',            p:'dp',    def:5,      min:0,      max:100,      type:'num'},  // slider caps at 50; 100 reachable via URL (all-cash)
+  {k:'ratePct',          p:'rate',  def:7.0,    min:0,      max:25,       type:'num'},
+  {k:'monthlyRent',      p:'rent',  def:2000,   min:0,      max:100000,   type:'money'},
+  {k:'yearsToStay',      p:'stay',  def:7,      min:1,      max:30,       type:'int'},
+  {k:'termYears',        p:'term',  def:30,     min:15,     max:30,       type:'term'},
+  {k:'taxPct',           p:'tax',   def:2.0,    min:0,      max:10,       type:'num'},
+  {k:'insuranceAnnual',  p:'ins',   def:2400,   min:0,      max:100000,   type:'money'},
+  {k:'maintPct',         p:'maint', def:1.0,    min:0,      max:10,       type:'num'},
+  {k:'hoaMonthly',       p:'hoa',   def:0,      min:0,      max:10000,    type:'money'},
+  {k:'rentInflation',    p:'rinf',  def:3.0,    min:0,      max:20,       type:'num'},
+  {k:'appreciation',     p:'appr',  def:3.0,    min:0,      max:20,       type:'num'},
+  {k:'closePct',         p:'close', def:3.0,    min:0,      max:15,       type:'num'},
+  {k:'sellPct',          p:'sell',  def:6.0,    min:0,      max:15,       type:'num'},
+  {k:'investmentReturn', p:'inv',   def:7.0,    min:0,      max:25,       type:'num'}
+];
+var TERMS = [15,20,30];
+var state = {}; FIELDS.forEach(function(f){ state[f.k]=f.def; });
+
+function clampField(f, raw){
+  var v = (typeof raw==='string') ? parseFloat(raw.replace(/[^0-9.\-]/g,'')) : Number(raw);
+  if(!isFinite(v)) v = f.def;
+  if(f.type==='term') return TERMS.indexOf(Math.round(v))>=0 ? Math.round(v) : f.def;
+  if(f.type==='int'||f.type==='money') v = Math.round(v);
+  if(v < f.min) v = f.min;
+  if(v > f.max) v = f.max;
+  return v;
+}
+
+/* ===========================================================================
+   2. THE MATH  (implemented exactly per spec)
+   =========================================================================== */
+function computeAll(s){
+  var price       = s.price;
+  var downPayment = price * (s.dpPct/100);
+  var loan        = Math.max(0, price - downPayment);
+  var closing     = price * (s.closePct/100);   // closing costs = % of price
+  var upfront     = downPayment + closing;       // cash needed at the table
+  var n           = Math.round(s.termYears*12);  // total loan months
+  var mr          = s.ratePct/100/12;            // monthly interest rate
+
+  // --- Monthly principal & interest (constant fixed payment) ---
+  //   P = L * r(1+r)^n / ((1+r)^n - 1)
+  //   Special cases: no loan -> 0; 0% rate -> simple division L/n.
+  var pi;
+  if(loan <= 0)      pi = 0;
+  else if(mr === 0)  pi = loan / n;
+  else               pi = loan * (mr*Math.pow(1+mr,n)) / (Math.pow(1+mr,n)-1);
+
+  var months = Math.round(s.yearsToStay*12);     // horizon in months
+  var aMo    = s.appreciation/100/12;            // monthly appreciation
+  var invMo  = s.investmentReturn/100/12;        // monthly investment return
+  var rinf   = s.rentInflation/100;              // annual rent growth
+
+  var buyArr  = new Array(months+1);
+  var rentArr = new Array(months+1);
+
+  // ---- Month 0 baseline (the instant you buy & could sell) ----
+  // Buying starts "in the hole" by closing + selling costs.
+  var selling0 = price * (s.sellPct/100);
+  buyArr[0]  = upfront - ((price - loan) - selling0); // equity0 = price - loan = downPayment
+  rentArr[0] = 0;
+
+  var balance  = loan;
+  var cumCarry = 0;   // running buy-side carrying costs
+  var cumRent  = 0;   // running rent paid
+
+  for(var m=1; m<=months; m++){
+    // (2) Home value at month m, compounded monthly
+    var v = price * Math.pow(1+aMo, m);
+
+    // Amortize one month (only while a balance remains & within term)
+    var pay = 0;
+    if(balance > 0 && m <= n){
+      var interest, principal;
+      if(mr === 0){ interest = 0; principal = pi; }
+      else { interest = balance*mr; principal = pi - interest; }
+      if(principal > balance) principal = balance;   // final partial month
+      pay = interest + principal;
+      balance = Math.max(0, balance - principal);
+    }
+
+    // (3) Monthly carrying: P&I + taxes + insurance + maintenance + HOA.
+    //     Taxes & maintenance scale with the (appreciating) home value.
+    var tax   = (s.taxPct/100)  * v / 12;
+    var ins   = s.insuranceAnnual / 12;
+    var maint = (s.maintPct/100) * v / 12;
+    cumCarry += pay + tax + ins + maint + s.hoaMonthly;
+
+    var totalCashOut = upfront + cumCarry;
+    var equity       = v - balance;
+    var selling      = (s.sellPct/100) * v;        // selling costs = % of sale price
+    // Net cost of buying = cash spent − recoverable (equity less selling costs)
+    buyArr[m] = totalCashOut - (equity - selling);
+
+    // (4) Rent path. Rent escalates once per 12 months (months 13, 25, ...).
+    var yIdx     = Math.floor((m-1)/12);
+    var rentThis = s.monthlyRent * Math.pow(1+rinf, yIdx);
+    cumRent += rentThis;
+    // Opportunity cost: the up-front cash a renter DIDN'T tie up, invested.
+    var invVal  = upfront * Math.pow(1+invMo, m);
+    var invGain = invVal - upfront;                // isolate the gain
+    rentArr[m] = cumRent - invGain;
+  }
+
+  // (5) Breakeven: first month where buying is no longer more expensive.
+  var beMonth = null;
+  for(var j=1; j<=months; j++){ if(buyArr[j] <= rentArr[j]){ beMonth = j; break; } }
+
+  // Verdict measured at the end of the planned horizon.
+  var hb = buyArr[months], hr = rentArr[months];
+  var buyWins = hb <= hr;
+
+  return {
+    buyArr:buyArr, rentArr:rentArr, months:months, yearsToStay:s.yearsToStay,
+    beMonth:beMonth, buyWins:buyWins,
+    totalBuy:hb, totalRent:hr,
+    savings:hr - hb,   // + when buying wins
+    diff:hb - hr       // + when renting wins
+  };
+}
+
+/* ===========================================================================
+   3. FORMATTING HELPERS
+   =========================================================================== */
+function usd0(n){ var r=Math.round(n); return (r<0?'\u2212$':'$')+Math.abs(r).toLocaleString('en-US'); }
+function commas(n){ return Math.round(n).toLocaleString('en-US'); }
+function trimNum(n){ return (Math.round(n*1e6)/1e6).toString(); }
+function roundNice(n){ var a=Math.abs(n); var step=a>=20000?1000:a>=2000?500:100; return Math.round(n/step)*step; }
+function axisFmt(v, unit){
+  if(unit==='M'){ return '$'+(v/1e6).toFixed(1).replace(/\.0$/,'')+'M'; }
+  if(unit==='K'){ return '$'+Math.round(v/1e3)+'K'; }
+  return '$'+Math.round(v);
+}
+function niceNum(range, round){
+  var exp = Math.floor(Math.log10(range||1));
+  var frac = (range||1)/Math.pow(10,exp), nf;
+  if(round) nf = frac<1.5?1: frac<3?2: frac<7?5:10;
+  else      nf = frac<=1?1: frac<=2?2: frac<=5?5:10;
+  return nf*Math.pow(10,exp);
+}
+function niceTicks(min,max,count){
+  if(min===max){ min-=1; max+=1; }
+  var range=niceNum(max-min,false), step=niceNum(range/(count-1),true)||1;
+  var lo=Math.floor(min/step)*step, hi=Math.ceil(max/step)*step, ticks=[];
+  for(var v=lo; v<=hi+step*0.5; v+=step) ticks.push(Math.round(v*1e6)/1e6);
+  return {ticks:ticks, lo:lo, hi:hi};
+}
+
+/* ===========================================================================
+   4. HERO + KPIs
+   =========================================================================== */
+var heroEl=document.getElementById('hero'), heroSub=document.getElementById('hero-sub');
+var kpiBe=document.getElementById('kpi-be'), kpiBuy=document.getElementById('kpi-buy'), kpiRent=document.getElementById('kpi-rent');
+
+function paintHero(r){
+  if(r.buyWins){
+    var yr=Math.ceil(r.beMonth/12), fig=roundNice(r.savings); if(fig===0) fig=Math.round(r.savings);
+    heroEl.innerHTML='If you stay <b>'+yr+'+ years</b>, buying saves you about <span class="fig">'+usd0(fig)+'</span> vs. renting.';
+    heroSub.textContent='Over your '+r.yearsToStay+'-year horizon, owning comes out ahead — and the gap grows the longer you stay.';
+  }else{
+    var d=roundNice(r.diff); if(d===0) d=Math.round(r.diff);
+    heroEl.innerHTML='For your timeframe, renting comes out <span class="fig">'+usd0(d)+'</span> ahead. Buying may make sense if you stay longer.';
+    heroSub.textContent='Buying carries higher up-front and selling costs that take time to earn back. Stretch your timeline to see where it flips.';
+  }
+}
+function paintKPI(r){
+  if(r.beMonth){ kpiBe.textContent=Math.ceil(r.beMonth/12); kpiBe.classList.remove('muted'); kpiBe.style.color='var(--brand)'; }
+  else { kpiBe.textContent='—'; kpiBe.classList.add('muted'); kpiBe.style.color='var(--text)'; }
+  kpiBuy.textContent=usd0(r.totalBuy);
+  kpiRent.textContent=usd0(r.totalRent);
+  document.getElementById('kpi-be-card').setAttribute('aria-label',
+    r.beMonth ? ('Breaks even in about '+Math.ceil(r.beMonth/12)+' years') : 'Does not break even within your timeframe');
+  document.getElementById('kpi-buy-card').setAttribute('aria-label','Total net cost to buy: '+usd0(r.totalBuy));
+  document.getElementById('kpi-rent-card').setAttribute('aria-label','Total net cost to rent: '+usd0(r.totalRent));
+}
+
+/* ===========================================================================
+   5. CHART  (vanilla SVG — zero dependencies, smooth morph on data change)
+   =========================================================================== */
+var SVGNS='http://www.w3.org/2000/svg';
+var M=140, PADL=54, PADR=18, PADT=24, PADB=30;
+var svg=document.getElementById('chart');
+var W=0, H=0, displayedModel=null, animId=null;
+
+var elGrid=document.createElementNS(SVGNS,'g'),
+    elPRent=document.createElementNS(SVGNS,'path'),
+    elPBuy=document.createElementNS(SVGNS,'path'),
+    elMark=document.createElementNS(SVGNS,'g'),
+    mLine=document.createElementNS(SVGNS,'line'),
+    mDot=document.createElementNS(SVGNS,'circle'),
+    mPillBg=document.createElementNS(SVGNS,'rect'),
+    mPillTx=document.createElementNS(SVGNS,'text'),
+    elYlab=document.createElementNS(SVGNS,'g'),
+    elXlab=document.createElementNS(SVGNS,'g'),
+    tBuy=document.createElementNS(SVGNS,'text'),
+    tRent=document.createElementNS(SVGNS,'text');
+
+(function initSVG(){
+  elPRent.setAttribute('fill','none'); elPRent.setAttribute('stroke','var(--rent)');
+  elPRent.setAttribute('stroke-width','2'); elPRent.setAttribute('stroke-linejoin','round'); elPRent.setAttribute('stroke-linecap','round');
+  elPBuy.setAttribute('fill','none'); elPBuy.setAttribute('stroke','var(--brand)');
+  elPBuy.setAttribute('stroke-width','2.6'); elPBuy.setAttribute('stroke-linejoin','round'); elPBuy.setAttribute('stroke-linecap','round');
+  mLine.setAttribute('stroke','#9a948b'); mLine.setAttribute('stroke-width','1.4'); mLine.setAttribute('stroke-dasharray','4 4');
+  mDot.setAttribute('r','4.5'); mDot.setAttribute('fill','#fff'); mDot.setAttribute('stroke','var(--brand)'); mDot.setAttribute('stroke-width','2.5');
+  mPillBg.setAttribute('rx','5'); mPillBg.setAttribute('fill','#1a1a1a'); mPillBg.setAttribute('height','19');
+  mPillTx.setAttribute('fill','#fff'); mPillTx.setAttribute('font-size','11'); mPillTx.setAttribute('font-weight','600'); mPillTx.setAttribute('text-anchor','middle'); mPillTx.setAttribute('dominant-baseline','central');
+  elMark.appendChild(mLine); elMark.appendChild(mDot); elMark.appendChild(mPillBg); elMark.appendChild(mPillTx);
+  tBuy.setAttribute('font-size','12'); tBuy.setAttribute('font-weight','600'); tBuy.setAttribute('fill','var(--brand)'); tBuy.setAttribute('text-anchor','end'); tBuy.setAttribute('paint-order','stroke'); tBuy.setAttribute('stroke','#fff'); tBuy.setAttribute('stroke-width','3'); tBuy.textContent='Buy';
+  tRent.setAttribute('font-size','12'); tRent.setAttribute('font-weight','600'); tRent.setAttribute('fill','var(--rent-ink)'); tRent.setAttribute('text-anchor','end'); tRent.setAttribute('paint-order','stroke'); tRent.setAttribute('stroke','#fff'); tRent.setAttribute('stroke-width','3'); tRent.textContent='Rent';
+  svg.appendChild(elGrid); svg.appendChild(elPRent); svg.appendChild(elPBuy); svg.appendChild(elMark);
+  svg.appendChild(elYlab); svg.appendChild(elXlab); svg.appendChild(tBuy); svg.appendChild(tRent);
+})();
+
+function buildModel(r){
+  var by=new Array(M), ry=new Array(M), months=r.months, i,f,pos,lo,hi,fr;
+  for(i=0;i<M;i++){
+    f=i/(M-1); pos=f*months; lo=Math.floor(pos); hi=Math.min(months,lo+1); fr=pos-lo;
+    by[i]=r.buyArr[lo]+(r.buyArr[hi]-r.buyArr[lo])*fr;
+    ry[i]=r.rentArr[lo]+(r.rentArr[hi]-r.rentArr[lo])*fr;
+  }
+  var dlo=Infinity, dhi=-Infinity;
+  for(i=0;i<M;i++){ if(by[i]<dlo)dlo=by[i]; if(ry[i]<dlo)dlo=ry[i]; if(by[i]>dhi)dhi=by[i]; if(ry[i]>dhi)dhi=ry[i]; }
+  var span=(dhi-dlo)||Math.max(Math.abs(dhi),1);
+  var nt=niceTicks(dlo-span*0.06, dhi+span*0.10, 5);
+  return {by:by, ry:ry, months:months, yMin:nt.lo, yMax:nt.hi, ticks:nt.ticks,
+          beMonth:r.beMonth, beWin:r.buyWins, beYear:r.beMonth?Math.ceil(r.beMonth/12):null,
+          years:Math.round(r.yearsToStay)};
+}
+function flatBaseline(b){
+  var by=new Array(M), ry=new Array(M), i;
+  for(i=0;i<M;i++){ by[i]=b.by[0]; ry[i]=b.ry[0]; }
+  return {by:by, ry:ry, months:b.months, yMin:b.yMin, yMax:b.yMax, ticks:b.ticks, beMonth:b.beMonth, beWin:false, beYear:b.beYear, years:b.years};
+}
+function lerpModel(a,b,e){
+  var by=new Array(M), ry=new Array(M), i;
+  for(i=0;i<M;i++){ by[i]=a.by[i]+(b.by[i]-a.by[i])*e; ry[i]=a.ry[i]+(b.ry[i]-a.ry[i])*e; }
+  return {by:by, ry:ry,
+    yMin:a.yMin+(b.yMin-a.yMin)*e, yMax:a.yMax+(b.yMax-a.yMax)*e,
+    months:a.months+(b.months-a.months)*e,
+    ticks:b.ticks, years:b.years, beMonth:b.beMonth, beWin:b.beWin, beYear:b.beYear};
+}
+function easeOut(t){ return 1-Math.pow(1-t,3); }
+function clearG(g){ while(g.firstChild) g.removeChild(g.firstChild); }
+
+function drawModel(m, markerOpacity){
+  if(markerOpacity===undefined) markerOpacity = m.beWin?1:0;
+  var plotW=W-PADL-PADR, plotH=H-PADT-PADB;
+  if(plotW<=0||plotH<=0) return;
+  var span=(m.yMax-m.yMin)||1;
+  var X=function(i){ return PADL+(i/(M-1))*plotW; };
+  var Y=function(v){ return PADT+(1-(v-m.yMin)/span)*plotH; };
+  var maxMag=Math.max(Math.abs(m.yMax),Math.abs(m.yMin));
+  var unit = maxMag>=1e6?'M': maxMag>=1e3?'K':'';
+  var i,tv,y,ln,tx;
+
+  // gridlines + y labels
+  clearG(elGrid); clearG(elYlab);
+  for(i=0;i<m.ticks.length;i++){
+    tv=m.ticks[i]; y=Y(tv);
+    if(y<PADT-0.5||y>PADT+plotH+0.5) continue;
+    ln=document.createElementNS(SVGNS,'line');
+    ln.setAttribute('x1',PADL); ln.setAttribute('x2',PADL+plotW); ln.setAttribute('y1',y); ln.setAttribute('y2',y);
+    ln.setAttribute('stroke', Math.abs(tv)<1e-6?'#dcd7cf':'#f0ede8'); ln.setAttribute('stroke-width', Math.abs(tv)<1e-6?'1.2':'1');
+    elGrid.appendChild(ln);
+    tx=document.createElementNS(SVGNS,'text');
+    tx.setAttribute('x',PADL-9); tx.setAttribute('y',y); tx.setAttribute('text-anchor','end');
+    tx.setAttribute('dominant-baseline','central'); tx.setAttribute('font-size','11'); tx.setAttribute('fill','#8a847b');
+    tx.textContent=axisFmt(tv,unit); elYlab.appendChild(tx);
+  }
+
+  // x labels (years)
+  clearG(elXlab);
+  var yMax=m.years, step=Math.max(1,Math.ceil(yMax/8)), xs=[], yr, x;
+  for(yr=0; yr<=yMax+1e-6; yr+=step) xs.push(yr);
+  if(xs[xs.length-1]!==yMax) xs.push(yMax);
+  for(i=0;i<xs.length;i++){
+    yr=xs[i]; x=PADL+(m.months>0?(yr*12/m.months):0)*plotW;
+    if(x>PADL+plotW+0.5) continue;
+    tx=document.createElementNS(SVGNS,'text');
+    tx.setAttribute('x',x); tx.setAttribute('y',PADT+plotH+16); tx.setAttribute('text-anchor', yr===0?'start':'middle');
+    tx.setAttribute('font-size','11'); tx.setAttribute('fill','#8a847b');
+    tx.textContent = yr===0?'Now':('Yr '+yr); elXlab.appendChild(tx);
+  }
+
+  // the two cost lines
+  var dB='M', dR='M', xx;
+  for(i=0;i<M;i++){ xx=X(i).toFixed(1); dB+=(i?'L':'')+xx+' '+Y(m.by[i]).toFixed(1)+' '; dR+=(i?'L':'')+xx+' '+Y(m.ry[i]).toFixed(1)+' '; }
+  elPBuy.setAttribute('d',dB.replace(/\s+$/,'')); elPRent.setAttribute('d',dR.replace(/\s+$/,''));
+
+  // direct line labels at right edge (nudge apart if colliding)
+  var xEnd=PADL+plotW-4, yb=Y(m.by[M-1]), yr2=Y(m.ry[M-1]);
+  if(Math.abs(yb-yr2)<14){ if(yb<yr2){yb-=7;yr2+=7;}else{yb+=7;yr2-=7;} }
+  tBuy.setAttribute('x',xEnd); tBuy.setAttribute('y',Math.max(PADT+8,Math.min(PADT+plotH-2,yb))); tBuy.setAttribute('dy','-6');
+  tRent.setAttribute('x',xEnd); tRent.setAttribute('y',Math.max(PADT+8,Math.min(PADT+plotH-2,yr2))); tRent.setAttribute('dy','-6');
+
+  // breakeven marker
+  elMark.setAttribute('opacity', markerOpacity);
+  if(m.beWin && m.beMonth){
+    var bx=PADL+(m.months>0?(m.beMonth/m.months):0)*plotW;
+    var fi=m.months>0?(m.beMonth/m.months)*(M-1):0, blo=Math.floor(fi), bhi=Math.min(M-1,blo+1), bfr=fi-blo;
+    var byv=m.by[blo]+(m.by[bhi]-m.by[blo])*bfr;
+    mLine.setAttribute('x1',bx); mLine.setAttribute('x2',bx); mLine.setAttribute('y1',PADT); mLine.setAttribute('y2',PADT+plotH);
+    mDot.setAttribute('cx',bx); mDot.setAttribute('cy',Y(byv));
+    var label='Breakeven · Year '+m.beYear, wEst=label.length*5.7+14, px=bx;
+    px=Math.max(PADL+wEst/2, Math.min(PADL+plotW-wEst/2, px));
+    mPillBg.setAttribute('width',wEst); mPillBg.setAttribute('x',px-wEst/2); mPillBg.setAttribute('y',PADT-2);
+    mPillTx.setAttribute('x',px); mPillTx.setAttribute('y',PADT+7.5);
+  }
+
+  svg.setAttribute('aria-label', m.beWin
+    ? ('Chart: cumulative cost of buying versus renting over '+m.years+' years. The lines cross at year '+m.beYear+', after which buying is cheaper.')
+    : ('Chart: cumulative cost of buying versus renting over '+m.years+' years. Renting stays cheaper for the whole period.'));
+}
+
+function animateChart(target){
+  var from = displayedModel || flatBaseline(target);
+  if(animId) cancelAnimationFrame(animId);
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(reduce){ drawModel(target); displayedModel=target; return; }
+  var t0=performance.now(), dur=220;
+  function frame(now){
+    var p=Math.min(1,(now-t0)/dur), e=easeOut(p);
+    var im=lerpModel(from,target,e);
+    var mo = target.beWin ? (from.beWin?1:e) : 0;
+    drawModel(im, mo); displayedModel=im;
+    if(p<1) animId=requestAnimationFrame(frame);
+    else { drawModel(target, target.beWin?1:0); displayedModel=target; animId=null; }
+  }
+  animId=requestAnimationFrame(frame);
+}
+
+function measure(){
+  var box=svg.parentNode;
+  W=box.clientWidth||0; H=box.clientHeight||0;
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  svg.setAttribute('width',W); svg.setAttribute('height',H);
+}
+
+/* ===========================================================================
+   6. RENDER PIPELINE  (hero/KPIs instant; chart + URL debounced)
+   =========================================================================== */
+var lastR=null, chartTimer=null, urlTimer=null;
+function scheduleChart(){ clearTimeout(chartTimer); chartTimer=setTimeout(function(){ if(lastR) animateChart(buildModel(lastR)); }, 80); }
+function scheduleURL(){ clearTimeout(urlTimer); urlTimer=setTimeout(writeURL, 250); }
+function render(){ lastR=computeAll(state); paintHero(lastR); paintKPI(lastR); refreshDpHint(); scheduleChart(); scheduleURL(); }
+
+function writeURL(){
+  var q=new URLSearchParams();
+  FIELDS.forEach(function(f){ q.set(f.p, state[f.k]); });
+  try{ history.replaceState(null,'',location.pathname+'?'+q.toString()); }catch(e){}
+}
+function readURL(){
+  var q=new URLSearchParams(location.search);
+  FIELDS.forEach(function(f){ if(q.has(f.p)) state[f.k]=clampField(f, q.get(f.p)); });
+}
+
+/* ===========================================================================
+   7. UI BINDING + SYNC
+   =========================================================================== */
+function fillPct(el){ var mn=+el.min, mx=+el.max, v=Math.min(mx,Math.max(mn,+el.value)); return (v-mn)/(mx-mn)*100; }
+function refreshDpHint(){ document.getElementById('h-dp').textContent='$'+commas(state.price*state.dpPct/100)+' down'; }
+function syncSlider(f, el){
+  el.style.setProperty('--fill', fillPct(el)+'%');
+  if(f.k==='dpPct'){ document.getElementById('v-dp').textContent=state.dpPct+'%'; el.setAttribute('aria-valuetext', state.dpPct+' percent'); refreshDpHint(); }
+  if(f.k==='yearsToStay'){ var y=state.yearsToStay; var t=y+(y===1?' year':' years'); document.getElementById('v-stay').textContent=t; el.setAttribute('aria-valuetext', t); }
+}
+function isMoney(el){ var a=el.closest('.affix'); return a&&a.classList.contains('money'); }
+
+function syncAllUI(){
+  FIELDS.forEach(function(f){
+    var el=document.getElementById('f-'+f.p); if(!el) return;
+    if(el.tagName==='SELECT'){ el.value=String(state[f.k]); }
+    else if(el.type==='range'){ el.value=String(Math.min(+el.max, state[f.k])); syncSlider(f, el); }
+    else { el.value = isMoney(el) ? commas(state[f.k]) : trimNum(state[f.k]); }
+  });
+  refreshDpHint();
+}
+
+function bind(){
+  FIELDS.forEach(function(f){
+    var el=document.getElementById('f-'+f.p); if(!el) return;
+    if(el.tagName==='SELECT'){
+      el.addEventListener('change', function(){ state[f.k]=clampField(f, el.value); render(); });
+    } else if(el.type==='range'){
+      el.addEventListener('input', function(){ state[f.k]=clampField(f, el.value); syncSlider(f, el); render(); });
+    } else {
+      var money=isMoney(el);
+      el.addEventListener('input', function(){ state[f.k]=clampField(f, el.value); render(); });
+      el.addEventListener('focus', function(){ el.value=trimNum(state[f.k]); });
+      el.addEventListener('blur', function(){ el.value = money ? commas(state[f.k]) : trimNum(state[f.k]); });
+    }
+  });
+  document.getElementById('reset').addEventListener('click', function(){
+    FIELDS.forEach(function(f){ state[f.k]=f.def; });
+    syncAllUI();
+    try{ history.replaceState(null,'',location.pathname); }catch(e){}
+    render();
+  });
+  var ro = window.ResizeObserver ? new ResizeObserver(function(){ measure(); if(displayedModel) drawModel(displayedModel, displayedModel.beWin?1:0); }) : null;
+  if(ro) ro.observe(svg.parentNode);
+  else window.addEventListener('resize', function(){ measure(); if(displayedModel) drawModel(displayedModel, displayedModel.beWin?1:0); });
+}
+
+/* ===========================================================================
+   8. INIT
+   =========================================================================== */
+(function init(){
+  readURL();
+  syncAllUI();
+  bind();
+  measure();
+  lastR=computeAll(state);
+  paintHero(lastR); paintKPI(lastR);
+  animateChart(buildModel(lastR));   // first-load reveal
+  writeURL();
+})();
+</script>
+</body>
+</html>
